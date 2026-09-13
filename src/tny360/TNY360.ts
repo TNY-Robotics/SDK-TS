@@ -14,6 +14,7 @@ import { I2CModule } from "./modules/i2c";
 import { WiFiModule, WiFiMode, WiFiState } from "./modules/wifi";
 import { ErrorModule, ErrorEvent, ErrorSeverity } from "./modules/error";
 import { DiagnosticModule } from "./modules/diagnostic";
+import { Vec3f } from "../core/types";
 
 export {
     AutoLifeFlags,
@@ -32,7 +33,8 @@ export {
     ErrorEvent,
     ErrorSeverity,
     WiFiMode,
-    WiFiState
+    WiFiState,
+    Vec3f
 }
 
 type TNY360Event = 'connected' | 'disconnected';

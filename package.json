@@ -1,6 +1,6 @@
 {
   "name": "@tny-robotics/sdk",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "Typescript SDK for TNY-Robotics robots",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -26,7 +26,7 @@
     "websocket",
     "esp32"
   ],
-  "author": "",
+  "author": "TNY Robotics <contact@tny-robotics.com>",
   "license": "MIT",
   "type": "commonjs",
   "bugs": {

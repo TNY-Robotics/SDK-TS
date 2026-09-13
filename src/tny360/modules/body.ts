@@ -1,5 +1,6 @@
 import { Float32, UInt16 } from "../../core/DataTypes";
 import { Flag } from "../../core/Protocol";
+import { Vec3f } from "../../core/types";
 import { JointId } from "./joint";
 import { Module } from "./Module";
 
@@ -47,21 +48,17 @@ export class BodyModule extends Module {
         }));
     }
 
-    public async setPosture(pos_x_m: number, pos_y_m: number, pos_z_m: number, rot_x_rad: number, rot_y_rad: number, rot_z_rad: number, waitResponse = false) {
+    public async setPosture(pos: Vec3f, rot: Vec3f, waitResponse = false) {
         return await this.sendAction(0x04, [
-            new Float32(pos_x_m), new Float32(pos_y_m), new Float32(pos_z_m),
-            new Float32(rot_x_rad), new Float32(rot_y_rad), new Float32(rot_z_rad)
+            new Float32(pos.x), new Float32(pos.y), new Float32(pos.z),
+            new Float32(rot.x), new Float32(rot.y), new Float32(rot.z)
         ], [], waitResponse ? Flag.RequireAck : Flag.None);
     }
 
     public async getPosture() {
         return await this.sendAction(0x05, [], [new Float32(), new Float32(), new Float32(), new Float32(), new Float32(), new Float32()]).then(res => ({
-            pos_x_m: res?.[0] as number,
-            pos_y_m: res?.[1] as number,
-            pos_z_m: res?.[2] as number,
-            rot_x_rad: res?.[3] as number,
-            rot_y_rad: res?.[4] as number,
-            rot_z_rad: res?.[5] as number
+            pos: new Vec3f(res?.[0] as number, res?.[1] as number, res?.[2] as number),
+            rot: new Vec3f(res?.[3] as number, res?.[4] as number, res?.[5] as number)
         }));
     }
 
