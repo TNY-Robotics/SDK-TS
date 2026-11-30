@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 
-import { TNY360 } from "../src/robots";
+import { TNY360 } from "../src/TNY-360";
 
 describe('Robot ping test', () => {
     it('Should connect to robot and ping', async () => {

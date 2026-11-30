@@ -1,7 +1,7 @@
-import { DataWriter } from "../../core/DataWriter";
-import { DataType } from "../../core/DataTypes";
-import { Flag, Protocol } from "../../core/Protocol";
-import { DataReader } from "../../core/DataReader";
+import { DataWriter } from "../core/DataWriter";
+import { DataType } from "../core/DataTypes";
+import { Protocol } from "../core/Protocol";
+import { DataReader } from "../core/DataReader";
 
 export class Module {
     protected moduleId: number;
@@ -16,7 +16,7 @@ export class Module {
         }
     }
 
-    protected async sendAction(actionId: number, inArgs: DataType[] = [], outArgs: DataType[] = [], flags: Flag = Flag.None): Promise<any[]|void> {
+    protected async sendAction(actionId: number, inArgs: DataType[] = [], outArgs: DataType[] = []): Promise<any[]|void> {
         return new Promise(async (resolve, reject) => {
             try {
                 if (actionId < 0 || actionId > 255) {
@@ -28,12 +28,8 @@ export class Module {
                     writer.write(inArgs[i]);
                 }
 
-                if (outArgs.length > 0) {
-                    flags |= Flag.RequireAck;
-                }
-
                 const data = writer.toBytes();
-                const response = await this.protocol.sendRequest(this.moduleId, actionId, data, flags);
+                const response = await this.protocol.sendRequest(this.moduleId, actionId, data);
                 if ((!response || response.length === 0) && outArgs.length === 0) {
                     resolve();
                 }

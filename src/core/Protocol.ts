@@ -3,28 +3,47 @@ import { DataWriter } from './DataWriter';
 import { UInt8, UInt16 } from './DataTypes';
 import { DataReader } from './DataReader';
 
-export enum Flag {
-    None = 0,
-    RequireAck = 1 << 0,
-}
-
+/** @brief Protocol message types */
 export enum Type {
+    /**@brief Request message */
     Request = 1,
+    /**@brief Response message */
     Response = 2,
+    /**@brief Event message */
     Event = 3,
 }
 
+/** @brief Response status codes for protocol messages */
 export enum Status {
-    Ok = 0,
-    UnknownModule = 1,
-    UnknownAction = 2,
-    InvalidParameters = 3,
+    /**@brief Everything is OK */
+    Ok,
+    /**@brief Something's wrong, but we don't know what */
+    UnknownError,
+    /**@brief The specified module ID is unknown */
+    UnknownModule,
+    /**@brief The specified action ID is unknown */
+    UnknownAction,
+    /**@brief The provided arguments are invalid */
+    InvalidArgs,
+    /**@brief The request is invalid in the current state */
+    InvalidState,
+    /**@brief The requested resource was not found */
+    NotFound,
+    /**@brief The operation failed because of an internal problem (memory, hardware, etc.) */
+    Failure,
+    /**@brief The operation is not implemented */
+    NotImplemented,
 }
 export const StatusStr = [
     'Ok',
+    'UnknownError',
     'UnknownModule',
     'UnknownAction',
-    'InvalidParameters',
+    'InvalidArgs',
+    'InvalidState',
+    'NotFound',
+    'Failure',
+    'NotImplemented',
 ];
 
 class PendingRequest {
@@ -74,10 +93,10 @@ export class Protocol {
         return this.msg_id_counter;
     }
 
-    private generateMessageHeader(moduleId: number, actionId: number, flags: Flag, msgId: number, length: number): Uint8Array {
+    /** @brief Generate a message header */
+    private generateMessageHeader(moduleId: number, actionId: number, msgId: number, length: number): Uint8Array {
         return new DataWriter()
             .write(new UInt8(Type.Request))
-            .write(new UInt8(flags))
             .write(new UInt16(msgId))
             .write(new UInt8(moduleId))
             .write(new UInt8(actionId))
@@ -86,26 +105,20 @@ export class Protocol {
     }
 
     private parseMessageHeader(bytes: Uint8Array) {
-        if (bytes.length < 8) {
+        if (bytes.length < 7) {
             throw new Error('Invalid message header');
         }
-        const parserRequest = new DataReader(bytes);
-        const parserResponse = new DataReader(bytes);
-        
-        // skip parserResponse start data
-        parserResponse.read(new UInt16()); parserResponse.read(new UInt16());
 
         return {
             // request header props
-            type: parserRequest.read(new UInt8()).value as Type,
-            flags: parserRequest.read(new UInt8()).value as Flag,
-            msgId: parserRequest.read(new UInt16()).value,
-            moduleId: parserRequest.read(new UInt8()).value,
-            actionId: parserRequest.read(new UInt8()).value,
-            length: parserRequest.read(new UInt16()).value,
+            type: new UInt8().fromBytes(bytes, 0).value as Type,
+            msgId: new UInt16().fromBytes(bytes, 1).value,
+            moduleId: new UInt8().fromBytes(bytes, 3).value,
+            actionId: new UInt8().fromBytes(bytes, 4).value,
+            length: new UInt16().fromBytes(bytes, 5).value,
 
             // Response header props
-            status: parserResponse.read(new UInt16()).value as Status
+            status: new UInt16().fromBytes(bytes, 3).value as Status
         };
     }
 
@@ -126,7 +139,7 @@ export class Protocol {
             bytes = new Uint8Array(data as ArrayBuffer);
         }
         
-        if (bytes.length < 8) {
+        if (bytes.length < 7) {
             console.warn('Received invalid message (length < 8)');
             return;
         }
@@ -137,7 +150,7 @@ export class Protocol {
             const pending = this.pendingRequests.get(header.msgId);
             if (pending) {
                 if (header.status === Status.Ok) {
-                    pending.resolve(bytes.slice(8, 8 + header.length));
+                    pending.resolve(bytes.slice(7, header.length + 7));
                 }
                 else {
                     pending.reject(new RequestError(header.status));
@@ -145,7 +158,7 @@ export class Protocol {
                 this.pendingRequests.delete(header.msgId);
             }
             else {
-                // console.warn(`Received response for unknown msgId ${header.msgId}`);
+                console.warn(`Received response for unknown msgId ${header.msgId}`);
             }
         }
         else {
@@ -191,23 +204,19 @@ export class Protocol {
         return this.ws?.readyState === WebSocket.OPEN;
     }
 
-    public async sendRequest(moduleId: number, actionId: number, data: Uint8Array = new Uint8Array(0), flags: Flag = Flag.None) {
+    public async sendRequest(moduleId: number, actionId: number, data: Uint8Array = new Uint8Array(0)) {
         return new Promise<Uint8Array | void>((resolve, reject) => {
             if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
                 return reject(new Error('Not connected'));
             }
 
             const msgId = this.generateMsgId();
-            const header = this.generateMessageHeader(moduleId, actionId, flags, msgId, data.length);
+            const header = this.generateMessageHeader(moduleId, actionId, msgId, data.length);
             const message = new Uint8Array(header.length + data.length);
             message.set(header, 0);
             message.set(data, header.length);
             this.ws.send(message);
-
-            if (flags & Flag.RequireAck) {
-                this.pendingRequests.set(msgId, new PendingRequest(resolve, reject));
-            }
-            else resolve();
+            this.pendingRequests.set(msgId, new PendingRequest(resolve, reject));
         });
     }
 }
