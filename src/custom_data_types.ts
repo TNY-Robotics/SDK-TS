@@ -4,8 +4,8 @@ import { DataType } from './core/DataTypes';
 import { DataReader } from './core/DataReader';
 import { DataWriter } from './core/DataWriter';
 
-import { UInt32, UInt16, UInt8, Float32, Int32, Bool, Char, Int8 } from './core/DataTypes';
-import { ErrorEvent, ErrorSeverity, Vec3f, Vec3i, Vec2f, Vec2i, Quatf, Transformf, CPUUsage, RAMUsage, IMU_CalibrationData, JointCalibration_CalibrationState, JointCalibration_CalibrationStateFlag, JointCalibration_CalibrationData, GaitPlanner_GaitConfig, GaitPlanner_GaitType, Version, WiFi_APDescription, WiFi_APAuthMode, JointConfig, Face_EyesInfo } from './types';
+import { UInt32, UInt16, UInt8, Float32, Int32, StringType, Bool, Char, Int8 } from './core/DataTypes';
+import { ErrorEvent, ErrorSeverity, Vec3f, Vec3i, Vec2f, Vec2i, Quatf, Transformf, Log_LineInfo, Log_Level, CPUUsage, RAMUsage, IMU_CalibrationData, JointCalibration_CalibrationState, JointCalibration_CalibrationStateFlag, JointCalibration_CalibrationData, GaitPlanner_GaitConfig, GaitPlanner_GaitType, Version, WiFi_APDescription, WiFi_APAuthMode, JointConfig, Face_EyesInfo } from './types';
 
 /** @brief DataType__ErrorEvent 
  * @details Represents the data type for ErrorEvent. 
@@ -312,6 +312,55 @@ export class DataType__Transformf implements DataType {
             rotation: reader.read(new DataType__Quatf()).value,
         };
         return new DataType__Transformf(value);
+    }
+}
+
+/** @brief DataType__Log_LineInfo 
+ * @details Represents the data type for Log::LineInfo. 
+ */
+export class DataType__Log_LineInfo implements DataType {
+    public readonly value: Log_LineInfo;
+
+    constructor(value?: Log_LineInfo) {
+        this.value = value ?? {
+            timestampMs: 0,
+            level: Log_Level.Info,
+            indent: 0,
+            tag: '',
+            message: '',
+        }
+    }
+
+    size(): number {
+        let totalSize = 0;
+        totalSize += new UInt32(this.value.timestampMs).size();
+        totalSize += new UInt8(this.value.level).size();
+        totalSize += new UInt8(this.value.indent).size();
+        totalSize += new StringType(this.value.tag).size();
+        totalSize += new StringType(this.value.message).size();
+        return totalSize;
+    }
+
+    toBytes(): Uint8Array {
+        const writer = new DataWriter();
+        writer.write(new UInt32(this.value.timestampMs));
+        writer.write(new UInt8(this.value.level));
+        writer.write(new UInt8(this.value.indent));
+        writer.write(new StringType(this.value.tag));
+        writer.write(new StringType(this.value.message));
+        return writer.toBytes();
+    }
+
+    fromBytes(array: Uint8Array, offset: number): DataType__Log_LineInfo {
+        const reader = new DataReader(new Uint8Array(array.buffer, array.byteOffset + offset, array.byteLength - offset));
+        const value: Log_LineInfo = {
+            timestampMs: reader.read(new UInt32()).value,
+            level: reader.read(new UInt8()).value,
+            indent: reader.read(new UInt8()).value,
+            tag: reader.read(new StringType()).value,
+            message: reader.read(new StringType()).value,
+        };
+        return new DataType__Log_LineInfo(value);
     }
 }
 

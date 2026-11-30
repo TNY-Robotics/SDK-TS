@@ -160,6 +160,58 @@ export interface Transformf {
     rotation: Quatf;
 }
 
+/** @brief Log::Level 
+ * @details Log level enumeration. 
+ */
+export enum Log_Level {
+    /** @brief Info 
+     * @details Informational messages (default log level). 
+     */
+    Info = 0,
+    /** @brief Warning 
+     * @details Warning messages (indicates potential issues). 
+     */
+    Warning = 1,
+    /** @brief Error 
+     * @details Error messages (indicates failures or critical issues). 
+     */
+    Error = 2,
+    /** @brief Debug 
+     * @details Debug messages (used for development and debugging, not included in release builds). 
+     */
+    Debug = 3,
+    /** @brief Success 
+     * @details Success messages (indicates successful operations). 
+     */
+    Success = 4,
+}
+
+/** @brief Log::LineInfo 
+ * @details Log line information structure. 
+ */
+export interface Log_LineInfo {
+    /** @brief timestampMs (uint32) 
+     * @details Timestamp in milliseconds since boot. 
+     */
+    timestampMs: number;
+    /** @brief level (Log::Level) 
+     * @details Level of the log message (see Log::Level) 
+     */
+    level: Log_Level;
+    /** @brief indent (uint8) 
+     * @details Indentation level for grouping log messages (used by LOG_SCOPE) 
+     */
+    indent: number;
+    /** @brief tag (string) 
+     * @details Tag of the log message (e.g. module name) 
+     */
+    tag: string;
+    /** @brief message (string) 
+     * @details The log message content (as a null-terminated string) 
+     */
+    message: string;
+}
+
 /** @brief CPUUsage 
  * @details Statistics about the CPU usage of the robot. 
  */

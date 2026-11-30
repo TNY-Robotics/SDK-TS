@@ -1,8 +1,8 @@
 // Auto-generated file. Do not edit.
 
-import { Float32, UInt8, UInt32, StringType } from '../core/DataTypes';
-import { Version, CPUUsage, RAMUsage, ControlMode } from '../types';
-import { DataType__Version, DataType__CPUUsage, DataType__RAMUsage } from '../custom_data_types';
+import { Float32, UInt8 } from '../core/DataTypes';
+import { Version, CPUUsage, RAMUsage, Log_LineInfo, ControlMode } from '../types';
+import { DataType__Version, DataType__CPUUsage, DataType__RAMUsage, DataType__Log_LineInfo } from '../custom_data_types';
 import { Module } from './Module';
 
 export class SystemModule extends Module {
@@ -63,23 +63,13 @@ export class SystemModule extends Module {
 
     /** Gets a specific log line by index. 
      * @param index {number} Index of the log line to retrieve (0-based). 
-     * @returns {number} Timestamp of the log line in milliseconds since boot. 
-     * @returns {number} Log level (0=Debug, 1=Info, 2=Warning, 3=Error). 
-     * @returns {number} Indentation level of the log line. 
-     * @returns {string} Tag associated with the log line. 
-     * @returns {string} Log message. 
+     * @returns {Log_LineInfo} Log line structure (see Log::LineInfo). 
      */
     public async getLogLine(index: number) {
         return await this.sendAction(0x04,
             [new UInt8(index)],
-            [new UInt32(), new UInt8(), new UInt8(), new StringType(), new StringType()],
-        ).then((res: any) => ({
-            timestampMs: res[0] as number,
-            level: res[1] as number,
-            indent: res[2] as number,
-            tag: res[3] as string,
-            message: res[4] as string,
-        }));
+            [new DataType__Log_LineInfo()],
+        ).then((res: any) => res[0] as Log_LineInfo);
     }
 
     /** Set the control mode of the robot (e.g., body, leg, joint, motor). 
